@@ -1,0 +1,7 @@
+{
+  "description": "prepareTransactionFullPayload: the payload as sent (requestJson), the canonical string it signs, and its signature by publicKey. Shared with nash-backend (CasApi.AccountTransactions.PreparePayloadSignature).",
+  "requestJson": "{\"timestamp\":1765000000000,\"blockchain\":\"ETH\",\"gasPrice\":7,\"address\":\"0x4F9F75264029684277cBF2Cf35d701864A80D222\",\"maxFeePerGas\":null,\"swap\":{\"targetQuantity\":{\"blockchain\":\"ETH\",\"assetHash\":\"0xA0b8\",\"amount\":\"99.50\"},\"slippage\":0.005,\"quantity\":{\"amount\":\"100\",\"blockchain\":\"ETH\",\"assetHash\":\"eth\"}},\"messageToNashContact\":{\"message\":\"Olá \\\"Zoë\\\"\\n\\u0001\",\"gifUrl\":null},\"list\":[{\"b\":1,\"a\":null},0.00001,true]}",
+  "canonicalString": "prepare_transaction_payload,{\"address\":\"0x4F9F75264029684277cBF2Cf35d701864A80D222\",\"blockchain\":\"ETH\",\"gasPrice\":7,\"list\":[{\"b\":1},0.00001,true],\"messageToNashContact\":{\"message\":\"Olá \\\"Zoë\\\"\\n\\u0001\"},\"swap\":{\"quantity\":{\"amount\":\"100\",\"assetHash\":\"eth\",\"blockchain\":\"ETH\"},\"slippage\":0.005,\"targetQuantity\":{\"amount\":\"99.50\",\"assetHash\":\"0xA0b8\",\"blockchain\":\"ETH\"}},\"timestamp\":1765000000000}",
+  "signature": "3045022100d5ad3833af1640ca711b8cc794f38236ed01b62374d6689cb4305976ae7ca0cf0220379afb9340c2fec8f7b7d9ef5dfc62b106cd3483dfaec5c4e864b749fffbfb16",
+  "publicKey": "037e2bf05c0bcb67a0de3f285e855b0b538aa57006fc1caa0802b9e944f93b343a"
+}
