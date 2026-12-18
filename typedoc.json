@@ -1,16 +1,14 @@
 {
   "out": "docs",
+  "entryPointStrategy": "expand",
   "exclude": [
     "**/*.spec.ts",
     "**/index.ts"
   ],
   "excludeExternals": true,
-  "excludeNotExported": true,
   "excludePrivate": true,
-  "mode": "file",
   "name": "Nash Protocol",
   "readme": "none",
-  "theme": "minimal",
-  "ignoreCompilerErrors": true,
+  "skipErrorChecking": true,
   "includeVersion": true
 }

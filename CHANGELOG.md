@@ -9,6 +9,13 @@ All notable changes to this project will be documented in this file. See [standa
 
 * **signPayload:** `prepareTransactionFullPayload` signs the whole prepareTransaction payload as sent (`stableCanonicalString`), alongside the unchanged `prepareTransactionPayload` signature
 
+
+### Security
+
+* **deps:** `bitcoinjs-lib` 5.0.5 → 5.2.3 (critical advisory) and `bn.js` 5.1.1 → 5.2.5; the lockfile is regenerated, so transitive dependencies (`pbkdf2`, `bn.js` 4.x, `lodash`, …) take their latest patched versions
+* **deps (dev):** jest 29, ts-jest 29, TypeScript 4.9 (class fields and catch variables kept as in 3.x), nyc 17, standard-version 9.5, typedoc 0.23
+* `yarn audit`: 410 advisories (17 critical, 210 high) → 19 (15 moderate, 4 low), none high or critical. Left: `elliptic` (low, no patched release) and moderates in jest, nyc and typedoc internals
+
 ### [5.0.28](https://github.com/nash-io/nash-protocol/compare/v5.0.27...v5.0.28) (2026-12-04)
 
 

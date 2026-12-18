@@ -8,6 +8,8 @@
     "declaration": true,
     "inlineSourceMap": true,
     "esModuleInterop": true /* Enables emit interoperability between CommonJS and ES Modules via creation of namespace objects for all imports. Implies 'allowSyntheticDefaultImports'. */,
+    "useDefineForClassFields": false /* Keep the class field emit of TypeScript 3.x. */,
+    "useUnknownInCatchVariables": false /* Keep the catch variable type of TypeScript 3.x. */,
     "resolveJsonModule": true /* Allow importing of JSON */,
     "strict": true /* Enable all strict type-checking options. */,
     /* Strict Type-Checking Options */
