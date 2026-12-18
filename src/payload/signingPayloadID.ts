@@ -48,7 +48,9 @@ export enum SigningPayloadID {
 
   prepareMovementPayload = 36,
   prepareTransactionPayload = 37,
-  iterateTransactionPayload = 38
+  iterateTransactionPayload = 38,
+  // The whole prepareTransaction payload, as sent (stableCanonicalString)
+  prepareTransactionFullPayload = 39
 }
 
 export const PayloadIDToName: Record<SigningPayloadID, string> = {
@@ -88,7 +90,8 @@ export const PayloadIDToName: Record<SigningPayloadID, string> = {
   [SigningPayloadID.searchContactsPayload]: 'search_contacts',
   [SigningPayloadID.prepareMovementPayload]: 'prepare_movement',
   [SigningPayloadID.prepareTransactionPayload]: 'prepare_transaction',
-  [SigningPayloadID.iterateTransactionPayload]: 'iterate_transaction'
+  [SigningPayloadID.iterateTransactionPayload]: 'iterate_transaction',
+  [SigningPayloadID.prepareTransactionFullPayload]: 'prepare_transaction_payload'
 }
 
 export function kindToName(kind: SigningPayloadID): string {

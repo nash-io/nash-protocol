@@ -21,6 +21,7 @@ export {
   SigningPayloadID,
   default as signPayload,
   canonicalString,
+  stableCanonicalString,
   canonicalizePayload,
   preSignPayload
 } from './signPayload'
