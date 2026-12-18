@@ -87,6 +87,31 @@ export const canonicalString = compose(
   deep(mapKeys(snakeCase))
 )
 
+const sortedWithoutNulls = (value: any): any => {
+  if (Array.isArray(value)) {
+    return value.map(sortedWithoutNulls)
+  }
+  if (value === null || typeof value !== 'object') {
+    return value
+  }
+  const sorted: Record<string, any> = {}
+  for (const key of Object.keys(value).sort()) {
+    if (value[key] !== null && value[key] !== undefined) {
+      sorted[key] = sortedWithoutNulls(value[key])
+    }
+  }
+  return sorted
+}
+
+/**
+ * A canonical string the backend can rebuild from the JSON it receives: the
+ * payload as sent, its keys sorted at every depth and the entries whose value
+ * is null or undefined left out. Keys and values are kept as they are (no
+ * snake case, no lowercasing), so nothing depends on how either side converts
+ * them. Used for `prepareTransactionFullPayload`.
+ */
+export const stableCanonicalString = (payload: object): string => JSON.stringify(sortedWithoutNulls(payload))
+
 /**
  * Different payload types have different preprocessing strategies. This is a
  * convenience function to properly process various payloads.
@@ -126,6 +151,8 @@ export const canonicalizePayload = (kind: SigningPayloadID, payload: object): st
         gasPrice: (payload as any).gasPrice,
         timestamp: (payload as any).timestamp
       })
+    case SigningPayloadID.prepareTransactionFullPayload:
+      return stableCanonicalString(payload)
     case SigningPayloadID.iterateTransactionPayload:
       return canonicalString({ reference: (payload as any).reference })
     default:
