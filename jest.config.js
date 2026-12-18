@@ -55,11 +55,7 @@ module.exports = {
   // globalTeardown: null,
 
   // A set of global variables that need to be available in all test environments
-  globals: {
-    "ts-jest": {
-      "tsConfig": "tsconfig.json"
-    }
-  },
+  // globals: {},
 
   // An array of directory names to be searched recursively up from the requiring module's location
   // moduleDirectories: [
@@ -121,7 +117,7 @@ module.exports = {
   // setupFiles: [],
 
   // The path to a module that runs some code to configure or set up the testing framework before each test
-  setupTestFrameworkScriptFile: "./jest.setup.js",
+  setupFilesAfterEnv: ["./jest.setup.js"],
 
   // A list of paths to snapshot serializer modules Jest should use for snapshot testing
   // snapshotSerializers: [],
@@ -163,7 +159,7 @@ module.exports = {
 
   // A map from regular expressions to paths to transformers
   transform: {
-    "^.+\\.(ts|tsx|js)$": "ts-jest"
+    "^.+\\.(ts|tsx|js)$": ["ts-jest", { tsconfig: "tsconfig.json" }]
   },
 
   // An array of regexp pattern strings that are matched against all source file paths, matched files will skip transformation
