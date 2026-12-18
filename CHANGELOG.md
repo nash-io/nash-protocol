@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [5.1.0](https://github.com/nash-io/nash-protocol/compare/v5.0.28...v5.1.0) (2026-12-18)
+
+
+### Features
+
+* **signPayload:** `prepareTransactionFullPayload` signs the whole prepareTransaction payload as sent (`stableCanonicalString`), alongside the unchanged `prepareTransactionPayload` signature
+
+### [5.0.28](https://github.com/nash-io/nash-protocol/compare/v5.0.27...v5.0.28) (2026-12-04)
+
+
+### Bug Fixes
+
+* **native:** rebuild the mpc-wallet node binaries with per-key Paillier randomness
+
 ### [5.0.27](https://github.com/nash-io/nash-protocol/compare/v4.13.8...v5.0.27) (2026-09-04)
 
 
