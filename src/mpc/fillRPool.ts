@@ -5,6 +5,8 @@ import { FillRPoolParams, BlockchainCurve, Curve } from '../types/MPC'
 let RPOOL_SIZE = 100
 let MIN_RPOOL_SIZE = 10
 const BLOCK_RPOOL_SIZE = 4
+// dh_init refuses more values than this at once, here and on the server
+const MAX_DH_INIT_SIZE = 100
 
 // This can be used to reconfigure the pooling size to a more manageble levels
 // We have a bunch of community users who attempt to use the SDK in the browser. So we should support this.
@@ -29,11 +31,11 @@ const _FILL_JOB: Record<Curve, Promise<void> | null> = {
   Secp256r1: null
 }
 
-async function _fill(fillPoolParams: FillRPoolParams): Promise<void> {
+async function _fillBatch(fillPoolParams: FillRPoolParams, size: number): Promise<void> {
   const { fillPoolFn, blockchain, paillierPkStr } = fillPoolParams
   const MPCWallet = await import('../mpc-lib')
   const curveStr = JSON.stringify(BlockchainCurve[fillPoolParams.blockchain])
-  const [initDHSuccess, clientDHSecrets, clientDHPublics] = JSON.parse(MPCWallet.dh_init(RPOOL_SIZE, curveStr)) as [
+  const [initDHSuccess, clientDHSecrets, clientDHPublics] = JSON.parse(MPCWallet.dh_init(size, curveStr)) as [
     boolean,
     string[],
     string[]
@@ -54,13 +56,22 @@ async function _fill(fillPoolParams: FillRPoolParams): Promise<void> {
   }
 }
 
+async function _fill(fillPoolParams: FillRPoolParams): Promise<void> {
+  for (let left = RPOOL_SIZE; left > 0; left -= MAX_DH_INIT_SIZE) {
+    await _fillBatch(fillPoolParams, Math.min(left, MAX_DH_INIT_SIZE))
+  }
+}
+
 export async function fillRPool(fillPoolParams: FillRPoolParams): Promise<void> {
   const { blockchain } = fillPoolParams
   const curve = BlockchainCurve[blockchain]
   if (_FILL_JOB[curve] == null) {
     _FILL_JOB[curve] = _fill(fillPoolParams)
-    await _FILL_JOB[curve]
-    _FILL_JOB[curve] = null
+    try {
+      await _FILL_JOB[curve]
+    } finally {
+      _FILL_JOB[curve] = null
+    }
   } else {
     await _FILL_JOB[curve]
   }
@@ -74,5 +85,8 @@ export async function fillRPoolIfNeeded(fillPoolParams: FillRPoolParams): Promis
   const p = fillRPool(fillPoolParams)
   if (rpoolSize <= BLOCK_RPOOL_SIZE) {
     await p
+  } else {
+    // A failed background fill is retried by the next signature
+    p.catch(() => undefined)
   }
 }
