@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [5.1.1](https://github.com/nash-io/nash-protocol/compare/v5.1.0...v5.1.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **mpc:** sign transactions with more than 100 inputs: `fillRPool` requests its values in batches of at most 100, the limit of `dh_init`
+* **mpc:** `computePresig` refills an empty pool before signing, so a transaction can have more inputs than the pool holds
+* **mpc:** a failed pool fill no longer fails every later signature
+
 ## [5.1.0](https://github.com/nash-io/nash-protocol/compare/v5.0.28...v5.1.0) (2026-12-18)
 
 
