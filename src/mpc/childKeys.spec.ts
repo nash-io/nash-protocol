@@ -36,8 +36,8 @@ test('native SegWit extra wallet; label may differ from path; no proof', async (
   const r = await createExtraWalletChildKey({
     bitcoinAddressType: 'P2WPKH',
     blockchain: Blockchain.BTC,
+    childKeyLabel: "m/84'/9'/9'/0/0",
     curve: 'Secp256k1',
-    label: "m/84'/9'/9'/0/0",
     masterSeed: seed,
     net: 'MainNet',
     paillierPk,
@@ -59,9 +59,10 @@ test('curve mismatch fails before any split', async () => {
   await expect(
     createExtraWalletChildKey({
       blockchain: Blockchain.SOLANA,
+      childKeyLabel: 'l',
       curve: 'Secp256k1',
-      label: 'l',
       masterSeed: seed,
+      net: 'MainNet',
       paillierPk,
       path: "m/44'/501'/1'/0/0"
     })
@@ -80,12 +81,12 @@ test('merge keeps extra labels and ignores undefined entries', () => {
 test('presign with an extra label, and a missing label', async () => {
   mockCompute.mockResolvedValue({ presig: 'p', r: 'r' })
   const apiKey = apiKeyOf({ extra: ck('e') })
-  const config = { fillPoolFn: jest.fn() } as any
+  const fillPoolFn = jest.fn()
   const out = await preSignWithChildKey({
     apiKey,
     blockchain: Blockchain.ETH,
-    config,
     curve: 'Secp256k1',
+    fillPoolFn,
     label: 'extra',
     messageHash: 'h'
   })
@@ -107,8 +108,8 @@ test('presign with an extra label, and a missing label', async () => {
     preSignWithChildKey({
       apiKey,
       blockchain: Blockchain.ETH,
-      config,
       curve: 'Secp256k1',
+      fillPoolFn,
       label: 'nope',
       messageHash: 'h'
     })

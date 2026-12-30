@@ -6,8 +6,8 @@ import {
   BlockchainSignature,
   ChildKey,
   Curve,
+  FillPoolFn,
   PallierPK,
-  PresignConfig,
   Wallet
 } from '../types'
 import { createAPIKey } from './createAPIKey'
@@ -17,10 +17,10 @@ export interface CreateExtraWalletChildKeyParams {
   masterSeed: Buffer
   path: string
   /** Key under which the child key is stored in `APIKey.child_keys`; may differ from `path`. */
-  label: string
+  childKeyLabel: string
   curve: Curve
   blockchain: Blockchain
-  net?: string
+  net: string
   bitcoinAddressType?: BitcoinAddressType
   /** The blob's Paillier key (`apiKey.paillier_pk`). */
   paillierPk: PallierPK
@@ -47,7 +47,7 @@ export async function createExtraWalletChildKey(
       public_key: wallet.publicKey,
       server_secret_share_encrypted: key.server_secret_share_encrypted
     },
-    label: p.label,
+    label: p.childKeyLabel,
     wallet
   }
 }
@@ -65,7 +65,7 @@ export function mergeChildKeys(current: APIKey, update: Partial<APIKey['child_ke
 
 export async function preSignWithChildKey(p: {
   apiKey: APIKey
-  config: PresignConfig
+  fillPoolFn: FillPoolFn
   label: string
   curve: Curve
   blockchain: Blockchain
@@ -84,7 +84,7 @@ export async function preSignWithChildKey(p: {
     },
     blockchain: p.blockchain,
     curve: p.curve,
-    fillPoolFn: p.config.fillPoolFn,
+    fillPoolFn: p.fillPoolFn,
     messageHash: p.messageHash
   })
   return { blockchain: p.blockchain, r, signature: presig }

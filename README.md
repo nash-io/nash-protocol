@@ -72,7 +72,7 @@ import {
 
 // 1. derive the wallet and split its key under the blob's existing Paillier key (no proof is requested)
 const { label, childKey, wallet } = await createExtraWalletChildKey({
-  masterSeed, path: row.path, label: row.childKeyLabel, blockchain: row.blockchain, net,
+  masterSeed, path: row.path, childKeyLabel: row.childKeyLabel, blockchain: row.blockchain, net,
   curve: curveFromMpcCurve(row.curve), bitcoinAddressType: row.bitcoinAddressType,
   paillierPk: apiKey.paillier_pk
 })
@@ -80,7 +80,7 @@ const { label, childKey, wallet } = await createExtraWalletChildKey({
 apiKey = mergeChildKeys(apiKey, { [label]: childKey })
 // 3. presign with it
 const sig = await preSignWithChildKey({
-  apiKey, config, label, curve: 'Secp256k1', blockchain: row.blockchain, messageHash
+  apiKey, fillPoolFn: config.fillPoolFn, label, curve: 'Secp256k1', blockchain: row.blockchain, messageHash
 })
 ```
 

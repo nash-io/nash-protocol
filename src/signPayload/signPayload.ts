@@ -869,8 +869,8 @@ export async function presignTransactionDigestsForIterateTransaction(
         sig = await preSignWithChildKey({
           apiKey,
           blockchain: Blockchain.SOLANA,
-          config,
           curve: 'Curve25519',
+          fillPoolFn: config.fillPoolFn,
           label: BIP44.SOLANA,
           messageHash: item.payload
         })
