@@ -20,6 +20,22 @@ export enum Blockchain {
  */
 export type Curve = 'Secp256k1' | 'Secp256r1' | 'Curve25519'
 
+/** Curve names as the server sends them. */
+export type MpcCurve = 'SECP256K1' | 'SECP256R1' | 'CURVE25519' | 'SECP256K1_SCHNORR'
+
+export const curveFromMpcCurve = (curve: MpcCurve): Curve => {
+  switch (curve) {
+    case 'SECP256K1':
+      return 'Secp256k1'
+    case 'SECP256R1':
+      return 'Secp256r1'
+    case 'CURVE25519':
+      return 'Curve25519'
+    case 'SECP256K1_SCHNORR':
+      throw new Error('Taproot is not supported yet')
+  }
+}
+
 export const BlockchainCurve: Record<Blockchain, Curve> = {
   [Blockchain.BTC]: 'Secp256k1',
   [Blockchain.ETH]: 'Secp256k1',
@@ -55,12 +71,16 @@ export interface ComputePresigParams {
   blockchain: Blockchain
   fillPoolFn: FillPoolFn
   messageHash: string
+  /** Defaults to the blockchain's curve. */
+  curve?: Curve
 }
 
 export interface FillRPoolParams {
   fillPoolFn: FillPoolFn
   blockchain: Blockchain
   paillierPkStr: string
+  /** Defaults to the blockchain's curve. */
+  curve?: Curve
 }
 
 export interface CreatePallierPKParams {
@@ -83,6 +103,8 @@ export interface CreateApiKeyParams {
   secret: string
   curve: Curve
   generateProofFn: GenerateProofFn
+  /** A Paillier key already verified for the target blob: used as is, without a proof. */
+  paillierPk?: PallierPK
 }
 
 export interface GenerateApiKeysParams {
@@ -90,6 +112,8 @@ export interface GenerateApiKeysParams {
   secret: string
   net: string
   generateProofFn: GenerateProofFn
+  /** A Paillier key already verified for the target blob: used as is, without a proof. */
+  paillierPk?: PallierPK
 }
 
 export interface Presignature {
@@ -123,6 +147,7 @@ export interface APIKey {
   version: number
   paillier_pk: PallierPK
   child_keys: {
+    [label: string]: ChildKey | undefined
     [BIP44.BTC]: ChildKey
     [BIP44.ETH]: ChildKey
     [BIP44.NEO]: ChildKey

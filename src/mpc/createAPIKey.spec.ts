@@ -34,3 +34,16 @@ test('callers waiting on a failed proof request fail instead of hanging', async 
   await expect(calls[1]).rejects.toThrow('offline')
   expect(await fresh({ curve: 'Secp256k1', generateProofFn, secret: '' })).toEqual({ creator: 'verified' })
 })
+
+test('a stored key skips the proof and does not change the cached key', async () => {
+  jest.resetModules()
+  const { createAPIKey: fresh } = await import('./createAPIKey')
+  const calls = jest.fn(async () => proof)
+  const base = { curve: 'Secp256k1' as const, generateProofFn: calls, secret: '' }
+
+  expect(await fresh({ ...base, paillierPk: { n: 'stored' } })).toEqual({ creator: 'fast {"n":"stored"}' })
+  expect(calls).not.toHaveBeenCalled()
+  expect(await fresh(base)).toEqual({ creator: 'verified' })
+  expect(await fresh({ ...base, paillierPk: { n: 'stored' } })).toEqual({ creator: 'fast {"n":"stored"}' })
+  expect(await fresh(base)).toEqual({ creator: 'fast {"n":"pk"}' })
+})

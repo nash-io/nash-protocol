@@ -28,12 +28,26 @@ async function verifyPaillier(secret: string, generateProofFn: GenerateProofFn):
   return [paillierPK, JSON.stringify(apiKeyCreatorOrError2)]
 }
 
-export async function createAPIKey({ curve, secret, generateProofFn }: CreateApiKeyParams): Promise<SignKey> {
+export async function createAPIKey({
+  curve,
+  secret,
+  generateProofFn,
+  paillierPk
+}: CreateApiKeyParams): Promise<SignKey> {
   const MPCWallet = await import('../mpc-lib')
   let apikeycreator: string
 
-  // No await between the check and the assignment, so concurrent callers share one verification
-  if (verifiedPaillierPK === undefined) {
+  if (paillierPk !== undefined) {
+    // Stored key of an existing blob: bypasses the process cache in both directions
+    const [ok, creatorOrError] = JSON.parse(
+      MPCWallet.init_api_childkey_creator_with_verified_paillier(secret, JSON.stringify(paillierPk))
+    ) as [boolean, string]
+    if (ok === false) {
+      throw new Error('ERROR: (stored key) initalization failed. ' + creatorOrError)
+    }
+    apikeycreator = JSON.stringify(creatorOrError)
+  } else if (verifiedPaillierPK === undefined) {
+    // No await between the check and the assignment, so concurrent callers share one verification
     const verification = verifyPaillier(secret, generateProofFn)
     const paillierPK = verification.then(([pk]) => pk)
     verifiedPaillierPK = paillierPK

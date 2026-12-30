@@ -49,6 +49,9 @@ export interface SignedTransactionElement {
   payloadHash: string
   signature?: string
   r?: string
+  payload?: string
+  publicKey?: string
+  serverSecretShareEncrypted?: string
 }
 
 export interface TransactionDigest {

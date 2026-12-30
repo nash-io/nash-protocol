@@ -6,6 +6,8 @@ import mnemonicToMasterSeed from '../mnemonicToMasterSeed'
 import { generateNashPayloadSigningKey, generateWallet, coinTypeFromString } from '../generateWallet'
 
 // Generates API keys based on https://www.notion.so/nashio/RFC-API-key-representation-cf619be1c8b045f9a5f2596261c8039b
+// Regenerating into an existing blob MUST pass `paillierPk: apiKey.paillier_pk`, so the new child keys
+// share the Paillier key of the blob's other (e.g. extra wallet) child keys. Merge the result with `mergeChildKeys`.
 export async function generateAPIKeys(params: GenerateApiKeysParams): Promise<APIKey> {
   const secretBuff = bufferize(params.secret)
   const masterSeed = mnemonicToMasterSeed(secretKeyToMnemonic(secretBuff))
@@ -101,6 +103,17 @@ export async function generateAPIKeys(params: GenerateApiKeysParams): Promise<AP
     Blockchain.OPTIMISM
   )
 
+  const solanaWallet =
+    params.walletIndices.solana === undefined
+      ? undefined
+      : await generateWallet(
+          masterSeed,
+          coinTypeFromString('solana'),
+          params.walletIndices.solana,
+          params.net,
+          Blockchain.SOLANA
+        )
+
   const btcSecret = btcWallet.privateKey
   const ethSecret = ethWallet.privateKey
   const neoSecret = neoWallet.privateKey
@@ -180,8 +193,20 @@ export async function generateAPIKeys(params: GenerateApiKeysParams): Promise<AP
     secret: optimismSecret
   })
 
+  const solana =
+    solanaWallet && (await createAPIKey({ ...params, curve: 'Curve25519', secret: solanaWallet.privateKey }))
+
   return {
     child_keys: {
+      ...(solanaWallet &&
+        solana && {
+          [BIP44.SOLANA]: {
+            address: solanaWallet.address,
+            client_secret_share: solana.client_secret_share,
+            public_key: solanaWallet.publicKey,
+            server_secret_share_encrypted: solana.server_secret_share_encrypted
+          }
+        }),
       [BIP44.BTC]: {
         address: btcWallet.address,
         client_secret_share: btc.client_secret_share,
@@ -255,7 +280,7 @@ export async function generateAPIKeys(params: GenerateApiKeysParams): Promise<AP
         server_secret_share_encrypted: optimism.server_secret_share_encrypted
       }
     },
-    paillier_pk: btc.paillier_pk,
+    paillier_pk: params.paillierPk ?? btc.paillier_pk,
     payload_public_key: payloadSigningKey.publicKey,
     payload_signing_key: payloadSigningKey.privateKey,
     version: 0

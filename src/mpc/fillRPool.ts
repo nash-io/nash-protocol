@@ -1,4 +1,4 @@
-import { FillRPoolParams, BlockchainCurve, Curve } from '../types/MPC'
+import { Blockchain, FillRPoolParams, BlockchainCurve, Curve } from '../types/MPC'
 
 // A pool size of 100 is unsuitable for browser applications
 // As the presigning takes half a minute
@@ -17,13 +17,16 @@ export const configurePoolSettings = (poolSize: number, minPoolSize?: number) =>
 
 export async function getDhPoolSize(fillPoolParams: FillRPoolParams): Promise<number> {
   const MPCWallet = await import('../mpc-lib')
-  const curveStr = JSON.stringify(BlockchainCurve[fillPoolParams.blockchain])
+  const curveStr = JSON.stringify(curveOf(fillPoolParams))
   const [getRPoolSizeSuccess, msgOrSize] = JSON.parse(MPCWallet.get_rpool_size(curveStr)) as [boolean, number | string]
   if (getRPoolSizeSuccess === false) {
     throw new Error('Error querying rpool size. ' + (msgOrSize as string))
   }
   return msgOrSize as number
 }
+
+export const curveOf = (params: { blockchain: Blockchain; curve?: Curve }): Curve =>
+  params.curve ?? BlockchainCurve[params.blockchain]
 
 const _FILL_JOB: Record<Curve, Promise<void> | null> = {
   Curve25519: null,
@@ -34,7 +37,7 @@ const _FILL_JOB: Record<Curve, Promise<void> | null> = {
 async function _fillBatch(fillPoolParams: FillRPoolParams, size: number): Promise<void> {
   const { fillPoolFn, blockchain, paillierPkStr } = fillPoolParams
   const MPCWallet = await import('../mpc-lib')
-  const curveStr = JSON.stringify(BlockchainCurve[fillPoolParams.blockchain])
+  const curveStr = JSON.stringify(curveOf(fillPoolParams))
   const [initDHSuccess, clientDHSecrets, clientDHPublics] = JSON.parse(MPCWallet.dh_init(size, curveStr)) as [
     boolean,
     string[],
@@ -63,8 +66,7 @@ async function _fill(fillPoolParams: FillRPoolParams): Promise<void> {
 }
 
 export async function fillRPool(fillPoolParams: FillRPoolParams): Promise<void> {
-  const { blockchain } = fillPoolParams
-  const curve = BlockchainCurve[blockchain]
+  const curve = curveOf(fillPoolParams)
   if (_FILL_JOB[curve] == null) {
     _FILL_JOB[curve] = _fill(fillPoolParams)
     try {

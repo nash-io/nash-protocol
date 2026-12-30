@@ -1,4 +1,5 @@
-import { generateNashPayloadSigningKey, generateWallet, CoinType } from './generateWallet'
+import { generateNashPayloadSigningKey, generateWallet, generateWalletAtPath, CoinType } from './generateWallet'
+import mnemonicToMasterSeed from '../mnemonicToMasterSeed'
 import _ from 'lodash'
 import testVectors from '../__tests__/testVectors.json'
 import { Blockchain } from '../types'
@@ -182,4 +183,50 @@ test('generates deterministic payload signing key', async () => {
     expect(wallet.privateKey).toBe(vector.payloadSigningKey.privateKey)
     expect(wallet.index).toBe(vector.payloadSigningKey.index)
   }
+})
+
+describe('generateWalletAtPath', () => {
+  const seed = mnemonicToMasterSeed(
+    'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'.split(' ')
+  )
+  const at = generateWalletAtPath
+
+  test('BIP-84 and BIP-49 vectors', async () => {
+    expect((await at(seed, "m/84'/0'/0'/0/0", Blockchain.BTC, 'MainNet', 'P2WPKH')).address).toBe(
+      'bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu'
+    )
+    expect((await at(seed, "m/49'/0'/0'/0/0", Blockchain.BTC, 'MainNet', 'P2SH_P2WPKH')).address).toBe(
+      '37VucYSaXLCAsxYyAPfbSi9eh4iEcbShgf'
+    )
+  })
+
+  test('equals the main-wallet derivation', async () => {
+    expect(await at(seed, "m/44'/60'/0'/0/0", Blockchain.ETH)).toEqual(await generateWallet(seed, CoinType.ETH, 0))
+    expect(await at(seed, "m/44'/0'/0'/0/1", Blockchain.BTC, 'MainNet', 'P2SH_P2WPKH')).toEqual(
+      await generateWallet(seed, CoinType.BTC, 1, 'MainNet')
+    )
+  })
+
+  test('EVM chains use the path as given', async () => {
+    expect(await at(seed, "m/44'/60'/2'/0/0", Blockchain.POLYGON)).toEqual(
+      await at(seed, "m/44'/60'/2'/0/0", Blockchain.ETH)
+    )
+  })
+
+  test('Solana extra wallet', async () => {
+    const w = await at(seed, "m/44'/501'/1'/0/0", Blockchain.SOLANA)
+    expect(w.publicKey).toHaveLength(64)
+    expect(w.address).not.toBe((await at(seed, "m/44'/501'/0'/0/0", Blockchain.SOLANA)).address)
+  })
+
+  test('errors', async () => {
+    await expect(at(seed, "m/44'/60'/0'/0/0", Blockchain.NEO)).rejects.toThrow()
+    await expect(at(seed, "m/44'/888'/0'/0/0", Blockchain.NEO3)).rejects.toThrow()
+    await expect(at(seed, "m/44'/60'/1/0/0", Blockchain.ETH)).rejects.toThrow("m/44'/60'/1/0/0")
+    await expect(at(seed, "m/44'/60'/1'/0", Blockchain.ETH)).rejects.toThrow("m/44'/60'/1'/0")
+    await expect(at(seed, "m/84'/0'/0'/0/0", Blockchain.BTC, 'MainNet')).rejects.toThrow()
+    await expect(at(seed, "m/86'/0'/0'/0/0", Blockchain.BTC, 'MainNet', 'P2TR')).rejects.toThrow(
+      'Taproot is not supported yet'
+    )
+  })
 })
