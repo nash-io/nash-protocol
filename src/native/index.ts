@@ -15,7 +15,6 @@ import {
 } from 'mpc-wallet-wasm'
 import { getUsingWasm, forceWasm } from './forceWasm'
 
-
 interface NodeFileInterface {
   dh_init: (size: number, curve: string) => string
   fill_rpool: (clientDHSecrets: string, serverDHPublics: string, curve: string, pkstr: string) => string
@@ -30,33 +29,22 @@ const loadNodeFile = (): NodeFileInterface | null => {
     return null
   }
 
-  const platform = os.platform()
   const arch = process.arch
-  switch (platform) {
-    // case 'aix':
-    // case 'android':
-    // case 'freebsd':
-    // case 'openbsd':
-    // case 'sunos':
-    // case 'netbsd':
-    case 'cygwin':
-    case 'win32':
-      return require(/* webpackIgnore: true */ './index_win.node')
+  switch (os.platform()) {
     case 'linux':
-      if (arch.startsWith('arm')) {
-        return require(/* webpackIgnore: true */ './index_arm.node')
+      if (!arch.startsWith('arm')) {
+        return require(/* webpackIgnore: true */ './index_linux.node')
       }
-      return require(/* webpackIgnore: true */ './index_linux.node')
+      break
     case 'darwin':
       if (arch.startsWith('arm')) {
         return require(/* webpackIgnore: true */ './index_osx_arm64.node')
       }
       return require(/* webpackIgnore: true */ './index_osx.node')
-    default:
-      console.log('Using .wasm shim')
-      forceWasm()
-      return null
   }
+  // Everything else, Windows and ARM Linux included, has no binary built with per-key Paillier randomness
+  forceWasm()
+  return null
 }
 
 const MpcWallet = loadNodeFile() as NodeFileInterface
