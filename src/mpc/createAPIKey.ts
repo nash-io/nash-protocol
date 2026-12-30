@@ -1,53 +1,70 @@
-import { CreateApiKeyParams, SignKey } from '../types/MPC'
+import { CreateApiKeyParams, GenerateProofFn, SignKey } from '../types/MPC'
 
-// Do we need to cache this key?
-const paillierPKs = new Map<string, Promise<string>>()
+// The server's Paillier key, verified once per process; later child keys reuse it without a new proof.
+// Holds only a key whose proof passed: a failed verification clears it, so the next call verifies again.
+let verifiedPaillierPK: Promise<string> | undefined
 
-export async function createAPIKey({ curve, secret, generateProofFn }: CreateApiKeyParams): Promise<SignKey> {
+async function verifyPaillier(secret: string, generateProofFn: GenerateProofFn): Promise<[string, string]> {
   const MPCWallet = await import('../mpc-lib')
-  let apikeycreator = ''
-
-  // paillier key not verified yet.
-  if (paillierPKs.has('first') === false) {
-    let resolver: (s: string) => void = () => null
-    paillierPKs.set(
-      'first',
-      new Promise(r => {
-        resolver = r
-      })
+  const [initSuccess, apiKeyCreatorOrError1] = JSON.parse(MPCWallet.init_api_childkey_creator(secret)) as [
+    boolean,
+    string
+  ]
+  if (initSuccess === false) {
+    throw new Error('ERROR: initalization failed. ' + apiKeyCreatorOrError1)
+  }
+  const response = await generateProofFn({})
+  const paillierPK = JSON.stringify(response.paillier_pk)
+  const [verifyPaillierSuccess, apiKeyCreatorOrError2] = JSON.parse(
+    MPCWallet.verify_paillier(
+      JSON.stringify(apiKeyCreatorOrError1),
+      paillierPK,
+      JSON.stringify(response.correct_key_proof)
     )
-    const [initSuccess, apiKeyCreatorOrError1] = JSON.parse(MPCWallet.init_api_childkey_creator(secret)) as [
-      boolean,
-      string
-    ]
-    if (initSuccess === false) {
-      throw new Error('ERROR: initalization failed. ' + apiKeyCreatorOrError1)
-    } else {
-      apikeycreator = JSON.stringify(apiKeyCreatorOrError1)
-      const response = await generateProofFn({})
-      const correctKeyProof = JSON.stringify(response.correct_key_proof)
-      const paillierPK = JSON.stringify(response.paillier_pk)
-      resolver(paillierPK)
-      const [verifyPaillierSuccess, apiKeyCreatorOrError2] = JSON.parse(
-        MPCWallet.verify_paillier(apikeycreator, paillierPK, correctKeyProof)
-      ) as [boolean, string]
-      if (verifyPaillierSuccess === false) {
-        throw new Error('ERROR: paillier key verification failed. ' + apiKeyCreatorOrError2)
-      } else {
-        apikeycreator = JSON.stringify(apiKeyCreatorOrError2)
-      }
+  ) as [boolean, string]
+  if (verifyPaillierSuccess === false) {
+    throw new Error('ERROR: paillier key verification failed. ' + apiKeyCreatorOrError2)
+  }
+  return [paillierPK, JSON.stringify(apiKeyCreatorOrError2)]
+}
+
+export async function createAPIKey({
+  curve,
+  secret,
+  generateProofFn,
+  paillierPk
+}: CreateApiKeyParams): Promise<SignKey> {
+  const MPCWallet = await import('../mpc-lib')
+  let apikeycreator: string
+
+  if (paillierPk !== undefined) {
+    // Stored key of an existing blob: bypasses the process cache in both directions
+    const [ok, creatorOrError] = JSON.parse(
+      MPCWallet.init_api_childkey_creator_with_verified_paillier(secret, JSON.stringify(paillierPk))
+    ) as [boolean, string]
+    if (ok === false) {
+      throw new Error('ERROR: (stored key) initalization failed. ' + creatorOrError)
     }
-    // paillier key already verified; skip verification
+    apikeycreator = JSON.stringify(creatorOrError)
+  } else if (verifiedPaillierPK === undefined) {
+    // No await between the check and the assignment, so concurrent callers share one verification
+    const verification = verifyPaillier(secret, generateProofFn)
+    const paillierPK = verification.then(([pk]) => pk)
+    verifiedPaillierPK = paillierPK
+    paillierPK.catch(() => {
+      if (verifiedPaillierPK === paillierPK) {
+        verifiedPaillierPK = undefined
+      }
+    })
+    apikeycreator = (await verification)[1]
   } else {
-    const previousPaillierPK = await paillierPKs.get('first')!
     const [initApiKeyCreatorSuccess, initApiKeyWithCreatorStr] = JSON.parse(
-      MPCWallet.init_api_childkey_creator_with_verified_paillier(secret, previousPaillierPK)
+      MPCWallet.init_api_childkey_creator_with_verified_paillier(secret, await verifiedPaillierPK)
     ) as [boolean, string]
     if (initApiKeyCreatorSuccess === false) {
       throw new Error('ERROR: (fast) initalization failed. ' + initApiKeyWithCreatorStr)
-    } else {
-      apikeycreator = JSON.stringify(initApiKeyWithCreatorStr)
     }
+    apikeycreator = JSON.stringify(initApiKeyWithCreatorStr)
   }
 
   const [createKeySuccess, apiKeyOrError] = JSON.parse(
@@ -55,7 +72,6 @@ export async function createAPIKey({ curve, secret, generateProofFn }: CreateApi
   ) as [false, string] | [true, SignKey]
   if (createKeySuccess === false) {
     throw new Error('ERROR: paillier key not verified. ' + apiKeyOrError)
-  } else {
-    return apiKeyOrError as SignKey
   }
+  return apiKeyOrError as SignKey
 }

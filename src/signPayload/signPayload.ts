@@ -66,6 +66,7 @@ import {
 } from '../signPolygonBlockchainData'
 
 import { signBTC, preSignBTC } from '../signBTCBlockchainData'
+import { preSignWithChildKey } from '../mpc/childKeys'
 
 const curve = new EC('secp256k1')
 
@@ -863,6 +864,28 @@ export async function presignTransactionDigestsForIterateTransaction(
           signature: sig.signature
         })
         break
+      case Blockchain.SOLANA: {
+        // Solana signs the payload itself (EdDSA), not its hash
+        sig = await preSignWithChildKey({
+          apiKey,
+          blockchain: Blockchain.SOLANA,
+          curve: 'Curve25519',
+          fillPoolFn: config.fillPoolFn,
+          label: BIP44.SOLANA,
+          messageHash: item.payload
+        })
+        const share = apiKey.child_keys[BIP44.SOLANA]!.server_secret_share_encrypted
+        result.push({
+          blockchain: item.blockchain,
+          payload: item.payload,
+          payloadHash: item.payloadHash,
+          publicKey: apiKey.child_keys[BIP44.SOLANA]!.public_key,
+          r: sig.r,
+          serverSecretShareEncrypted: share.length % 2 === 1 ? `0${share}` : share,
+          signature: sig.signature
+        })
+        break
+      }
       default:
         throw new Error(`Blockchain: ${item.blockchain} not supported`)
     }

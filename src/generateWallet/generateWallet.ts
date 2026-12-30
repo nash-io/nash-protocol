@@ -78,6 +78,52 @@ export function generateWallet(
   return generateWalletForCoinType(derivedChainKey, coinType, index, net, blockchain)
 }
 
+export type BitcoinAddressType = 'P2SH_P2WPKH' | 'P2WPKH' | 'P2TR'
+
+const EXTRA_WALLET_PATH = /^m\/(\d+)'\/(\d+)'\/(\d+)'\/0\/(\d+)$/
+
+/**
+ * Derives a wallet at an explicit BIP-32 path `m/<purpose>'/<coin>'/<account>'/0/<index>`, used as given.
+ * Bitcoin requires an address type; P2TR is not supported yet. NEO and NEO3 are not supported.
+ */
+export async function generateWalletAtPath(
+  masterSeed: Buffer,
+  path: string,
+  blockchain: Blockchain,
+  net?: string,
+  bitcoinAddressType?: BitcoinAddressType
+): Promise<Wallet> {
+  const match = EXTRA_WALLET_PATH.exec(path)
+  if (match === null) {
+    throw new Error(`invalid wallet path ${path}`)
+  }
+  if (blockchain === Blockchain.NEO || blockchain === Blockchain.NEO3) {
+    throw new Error(`extra wallets are not supported for ${blockchain}`)
+  }
+  const index = Number(match[4])
+  const key = bip32.fromSeed(masterSeed).derivePath(path)
+  if (blockchain !== Blockchain.BTC) {
+    // the coin type only selects the output format; the path is used as given
+    return generateWalletForCoinType(key, coinTypeFromString(blockchain.toLowerCase()), index, net, blockchain)
+  }
+  if (bitcoinAddressType === undefined) {
+    throw new Error('a bitcoin address type is required')
+  }
+  if (bitcoinAddressType === 'P2TR') {
+    throw new Error('Taproot is not supported yet')
+  }
+  const network = bitcoinNetworkFromString(CoinType.BTC, net)
+  const p2wpkh = Bitcoin.payments.p2wpkh({ pubkey: key.publicKey, network })
+  const address = (bitcoinAddressType === 'P2WPKH' ? p2wpkh : Bitcoin.payments.p2sh({ network, redeem: p2wpkh }))
+    .address as string
+  return {
+    address,
+    index,
+    privateKey: key.privateKey!.toString('hex'),
+    publicKey: key.publicKey.toString('hex')
+  }
+}
+
 /**
  * Creates the keypair used for signing payloads. Used during Nash Protocol
  * initialization.

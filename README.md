@@ -61,6 +61,38 @@ This step creates blockchain wallets for a user.
 - Password: User's login credential. Used to generate encryption key and auth key via HKDF. **Secret.**
 - Secret key: A random value. Abstracted into the **mnemonic** for better user experience. We use this as the "master key" -- the ultimate password from which everything is derived, that should be protected at all costs. **Secret.** (An encrypted version is visible to Nash.)
 
+### Extra wallets
+
+Wallets beyond the main ones (more EVM, SegWit or Solana accounts) come from the server's `walletDerivationPaths` rows (`path`, `childKeyLabel`, `blockchain`, `curve`, optional `bitcoinAddressType`).
+
+```ts
+import {
+  createExtraWalletChildKey, curveFromMpcCurve, generateAPIKeys, mergeChildKeys, preSignWithChildKey
+} from '@neon-exchange/nash-protocol'
+
+// 1. derive the wallet and split its key under the blob's existing Paillier key (no proof is requested)
+const { label, childKey, wallet } = await createExtraWalletChildKey({
+  masterSeed, path: row.path, childKeyLabel: row.childKeyLabel, blockchain: row.blockchain, net,
+  curve: curveFromMpcCurve(row.curve), bitcoinAddressType: row.bitcoinAddressType,
+  paillierPk: apiKey.paillier_pk
+})
+// 2. store it in the blob
+apiKey = mergeChildKeys(apiKey, { [label]: childKey })
+// 3. presign with it
+const sig = await preSignWithChildKey({
+  apiKey, fillPoolFn: config.fillPoolFn, label, curve: 'Secp256k1', blockchain: row.blockchain, messageHash
+})
+```
+
+When regenerating the main keys into an existing blob, pass its Paillier key so every child key stays under one key, then merge:
+
+```ts
+const fresh = await generateAPIKeys({ ...params, paillierPk: apiKey.paillier_pk })
+apiKey = mergeChildKeys(apiKey, fresh.child_keys)
+```
+
+Taproot (`P2TR`, `SECP256K1_SCHNORR`) is not supported yet. Solana main keys are created when `walletIndices.solana` is given.
+
 ## Notes
 
 ### External wallet keys
